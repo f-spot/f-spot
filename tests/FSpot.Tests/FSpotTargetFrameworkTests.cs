@@ -12,18 +12,18 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace FSpot.Tests
 {
-	// Core is net10.0. The attribute on the loaded assembly is the build a client runs.
+	// Core is net11.0. The attribute on the loaded assembly is the build a client runs.
 	[TestClass]
 	public class FSpotTargetFrameworkTests
 	{
 		[TestMethod]
-		public void FSpotAssembly_TargetsNet10 ()
+		public void FSpotAssembly_TargetsNet11 ()
 		{
 			var tfm = typeof (FSpotConfiguration).Assembly
 				.GetCustomAttribute<TargetFrameworkAttribute> ();
 
 			Assert.IsNotNull (tfm, "FSpot.dll has no TargetFrameworkAttribute");
-			Assert.AreEqual (".NETCoreApp,Version=v10.0", tfm.FrameworkName);
+			Assert.AreEqual (".NETCoreApp,Version=v11.0", tfm.FrameworkName);
 		}
 	}
 }

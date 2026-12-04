@@ -12,13 +12,13 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace FSpot.Tests
 {
 	[TestClass]
-	public class Net10AssemblyTests
+	public class Net11AssemblyTests
 	{
 		[TestMethod]
-		public void StringsAndResources_AreNet10AndExposeAStringAndAnImage ()
+		public void StringsAndResources_AreNet11AndExposeAStringAndAnImage ()
 		{
-			Assert.AreEqual (".NETCoreApp,Version=v10.0", Framework (typeof (Strings).Assembly));
-			Assert.AreEqual (".NETCoreApp,Version=v10.0", Framework (ResourceAssembly.Instance));
+			Assert.AreEqual (".NETCoreApp,Version=v11.0", Framework (typeof (Strings).Assembly));
+			Assert.AreEqual (".NETCoreApp,Version=v11.0", Framework (ResourceAssembly.Instance));
 			Assert.AreEqual ("F-Spot", Strings.FSpot);
 
 			using Stream image = ResourceAssembly.Instance.GetManifestResourceStream ("flower.png");

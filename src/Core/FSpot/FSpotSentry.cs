@@ -13,6 +13,7 @@ using FSpot.Settings;
 
 using Sentry;
 using Sentry.Protocol;
+using Sentry.Serilog;
 
 namespace FSpot
 {
@@ -115,10 +116,16 @@ namespace FSpot
 			options.Release = $"f-spot@{FSpotConfiguration.Version}";
 			options.Environment = EnvironmentName;
 			options.IsGlobalModeEnabled = true;
+			// The sink no longer does this. Without it, events captured before the
+			// first Serilog write miss the LogContext tags.
+			options.UseSerilog ();
 			options.SendDefaultPii = false;
 			options.DefaultTags[ClientTag] = client;
 			options.SetBeforeSend ((evt, _) => ScrubEvent (evt));
 			options.SetBeforeBreadcrumb ((crumb, _) => ScrubBreadcrumb (crumb));
+			// Sentry 7 also ships a structured log item. BeforeSend does not see it,
+			// and that item repeats Serilog properties such as ExceptionDetail.
+			options.SetBeforeSendLog (ScrubLog);
 		}
 
 		public static string Scrub (string text)
@@ -351,6 +358,47 @@ namespace FSpot
 			if (index + prefix.Length > text.Length)
 				return false;
 			return string.Compare (text, index, prefix, 0, prefix.Length, StringComparison.OrdinalIgnoreCase) == 0;
+		}
+
+		static SentryLog ScrubLog (SentryLog log)
+		{
+			if (log == null)
+				return null;
+
+			// Message, template and parameters are init-only. A path that is still
+			// in them cannot be rewritten, so the log is dropped. The error event
+			// still goes out through BeforeSend, which can rewrite its fields.
+			if (!string.Equals (log.Message, Scrub (log.Message), StringComparison.Ordinal)
+				|| !string.Equals (log.Template, Scrub (log.Template), StringComparison.Ordinal))
+				return null;
+
+			if (!log.Parameters.IsDefault) {
+				foreach (KeyValuePair<string, object> pair in log.Parameters) {
+					if (!Equals (pair.Value, ScrubOutboundValue (pair.Value)))
+						return null;
+				}
+			}
+
+			// The Serilog sink copies each property under this prefix. ExceptionDetail
+			// is the one Serilog.Exceptions adds, and it quotes the file name.
+			if (log.TryGetAttribute ("property.ExceptionDetail", out object detail))
+				log.SetAttribute ("property.ExceptionDetail", ScrubOutboundValue (detail));
+
+			return log;
+		}
+
+		static object ScrubOutboundValue (object value)
+		{
+			if (value == null)
+				return null;
+			if (value is string text)
+				return Scrub (text);
+
+			string rendered = value.ToString ();
+			if (rendered == null)
+				return value;
+			string scrubbed = Scrub (rendered);
+			return string.Equals (rendered, scrubbed, StringComparison.Ordinal) ? value : scrubbed;
 		}
 
 		public static SentryEvent ScrubEvent (SentryEvent evt)

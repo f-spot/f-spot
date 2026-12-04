@@ -433,6 +433,9 @@ public partial class ImportViewModel : ObservableObject
 					foreach (var info in photos) {
 						if (token.IsCancellationRequested)
 							break;
+						// Continue on the pool. Awaiting the dispatcher without
+						// ConfigureAwait(false) resumes on the UI thread, and the
+						// next file would be read there.
 						await Dispatcher.UIThread.InvokeAsync (() => {
 							if (token.IsCancellationRequested)
 								return;
@@ -441,7 +444,7 @@ public partial class ImportViewModel : ObservableObject
 							} catch (Exception ex) {
 								Logger.Log.Debug (ex, "Skipping unreadable file {Uri}", info.DefaultVersion.Uri);
 							}
-						});
+						}).GetTask ().ConfigureAwait (false);
 					}
 				}, token);
 			} catch (OperationCanceledException) {
