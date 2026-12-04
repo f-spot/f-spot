@@ -16,7 +16,7 @@ Any git tag publishes self-contained Windows, macOS, and Linux builds and attach
 
 Build:
 
-* .NET SDK 10 (`global.json` pins `10.0.400`, `rollForward: latestFeature`)
+* .NET SDK 11 (`global.json` pins `11.0.100`, `rollForward: latestFeature`)
 
 Runtime:
 

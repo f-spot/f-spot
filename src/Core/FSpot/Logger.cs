@@ -1,6 +1,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 using FSpot.Settings;
@@ -66,7 +67,9 @@ namespace FSpot
 					.Enrich.FromLogContext ()
 					.WriteTo.Console ()
 					.WriteTo.File (filePath, rollingInterval: RollingInterval.Day)
-					.WriteTo.Sentry (ConfigureSentrySink);
+					.WriteTo.Logger (sentry => sentry
+						.Enrich.With (new ScrubOutboundProperties ())
+						.WriteTo.Sentry (ConfigureSentrySink));
 
 				// Isolated so a TypeLoadException from Serilog.Exceptions on Mono
 				// cannot take the file sink down with it.
@@ -83,7 +86,9 @@ namespace FSpot
 					return new LoggerConfiguration ()
 						.MinimumLevel.ControlledBy (logLevel)
 						.WriteTo.Console ()
-						.WriteTo.Sentry (ConfigureSentrySink)
+						.WriteTo.Logger (sentry => sentry
+							.Enrich.With (new ScrubOutboundProperties ())
+							.WriteTo.Sentry (ConfigureSentrySink))
 						.CreateLogger ();
 				} catch {
 					return Serilog.Core.Logger.None;
@@ -91,14 +96,34 @@ namespace FSpot
 			}
 		}
 
-		// GTK Main and the Avalonia Program call SentrySdk.Init. Tests only call
-		// BuildLogger, so this sink must not initialize the SDK or CI would ship
-		// events to the project DSN.
+		// Sentry 7's sink never initializes the SDK. GTK Main and the Avalonia
+		// Program call SentrySdk.Init; tests only call BuildLogger, so a log
+		// line here cannot open the project DSN.
 		static void ConfigureSentrySink (SentrySerilogOptions options)
 		{
-			options.InitializeSdk = false;
 			options.MinimumEventLevel = LogEventLevel.Error;
 			options.MinimumBreadcrumbLevel = LogEventLevel.Information;
+		}
+
+		// Runs only on the Sentry sub-logger, after the file and console sinks
+		// have already written the original event. A property such as
+		// ExceptionDetail would otherwise leave the machine with its path intact.
+		sealed class ScrubOutboundProperties : ILogEventEnricher
+		{
+			public void Enrich (LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
+			{
+				var names = new List<string> (logEvent.Properties.Count);
+				foreach (KeyValuePair<string, LogEventPropertyValue> pair in logEvent.Properties)
+					names.Add (pair.Key);
+
+				foreach (string name in names) {
+					LogEventPropertyValue value = logEvent.Properties[name];
+					string rendered = value.ToString ();
+					string scrubbed = FSpotSentry.Scrub (rendered);
+					if (!string.Equals (rendered, scrubbed, StringComparison.Ordinal))
+						logEvent.AddOrUpdateProperty (propertyFactory.CreateProperty (name, scrubbed));
+				}
+			}
 		}
 	}
 }

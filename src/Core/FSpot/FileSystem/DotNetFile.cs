@@ -20,7 +20,7 @@ namespace FSpot.FileSystem
 {
 	public class DotNetFile : IFile
 	{
-		// System.Web.MimeMapping is not available on net10 testhosts.
+		// System.Web.MimeMapping is not part of this target framework.
 		static readonly Dictionary<string, string> MimeTypesByExtension = new Dictionary<string, string> (StringComparer.OrdinalIgnoreCase) {
 			{ ".gif", "image/gif" },
 			{ ".pcx", "image/x-pcx" },

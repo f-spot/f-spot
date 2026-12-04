@@ -7,12 +7,13 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <FSpotModernTargetFramework>net10.0</FSpotModernTargetFramework>
+    <FSpotModernTargetFramework>net11.0</FSpotModernTargetFramework>
     <LangVersion>latest</LangVersion>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
-    <!-- Pinned so a later SDK does not silently move the CA rule set. -->
-    <AnalysisLevel>10.0</AnalysisLevel>
+    <!-- Matches the target framework. A floating level would move the CA rule set
+         with the next SDK without a review. -->
+    <AnalysisLevel>11.0</AnalysisLevel>
     <AnalysisMode>Default</AnalysisMode>
     <!-- Both report zero occurrences today, which is what makes promoting them free.
          VSTHRD100 is an error because an async void handler turns an unhandled

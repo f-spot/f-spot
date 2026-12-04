@@ -72,7 +72,7 @@ namespace FSpot.Query.Tests
 			Assert.AreEqual (2, buckets[0].Count);
 			Assert.AreEqual (new DateTime (2026, 12, 1), buckets[1].Start);
 			Assert.AreEqual (1, buckets[1].Count);
-			Assert.IsFalse (buckets.Any (bucket => bucket.Count == 0));
+			Assert.DoesNotContain (bucket => bucket.Count == 0, buckets);
 		}
 
 		[TestMethod]
